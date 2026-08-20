@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "EXPERIA"
+description = "A polished consumer prototype for discovering unexpected interactive experiences, challenges, and creative prompts. Part 1 includes responsive Home and Explore pages with local interactions only."
+version = "1.0.0"
+id = "artifacts/experia"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22993
+
+[services.development]
+run = "pnpm --filter @workspace/experia run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/experia", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/experia/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22993"
+BASE_PATH = "/"
