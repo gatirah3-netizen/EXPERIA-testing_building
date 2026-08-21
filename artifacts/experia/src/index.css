@@ -109,7 +109,14 @@
   .interactive { transition: transform .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
   .interactive:hover { transform: translateY(-2px); }
   .interactive:active { transform: translateY(0); }
+  .skeleton { background: linear-gradient(90deg, hsl(var(--secondary)) 0%, hsl(var(--muted)) 48%, hsl(var(--secondary)) 100%); background-size: 220% 100%; animation: field-skeleton 1.6s ease-in-out infinite; }
+  .page-enter { animation: field-rise .5s ease-out both; }
+  .reward-pop { animation: field-pop .45s cubic-bezier(.2,.8,.2,1) both; }
 }
+
+@keyframes field-skeleton { 0%, 100% { background-position: 120% 0; } 50% { background-position: -20% 0; } }
+@keyframes field-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes field-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .001ms !important; }

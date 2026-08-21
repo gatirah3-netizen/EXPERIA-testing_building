@@ -5,17 +5,20 @@ import { Link, Route, Switch, Router as WouterRouter, useLocation } from 'wouter
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { ExperienceCard, ExperienceModal, ExperienceGlyph, Navigation, SectionHeader, ToastNotice, TopBar } from '@/components/experia-ui';
+import { ExperienceCard, ExperienceModal, Navigation, SectionHeader, ToastNotice, TopBar } from '@/components/experia-ui';
 import { categories, experiences, type Experience } from '@/data/experiences';
 import NotFound from '@/pages/not-found';
+import CreatePage from '@/pages/create';
+import ExperiencePlayerPage from '@/pages/experience-player';
+import ProfilePage from '@/pages/profile';
+import { ExperiaStateProvider, useExperiaState } from '@/state/experia-state';
 
 const queryClient = new QueryClient();
-type Theme = 'dark' | 'light';
-
 function useExperienceActions() {
   const [selected, setSelected] = useState<Experience | null>(null);
-  const [savedIds, setSavedIds] = useState<string[]>(experiences.filter((experience) => experience.saved).map((experience) => experience.id));
   const [notice, setNotice] = useState('');
+  const { user, toggleSaved: persistSaved } = useExperiaState();
+  const savedIds = user.savedExperienceIds;
 
   useEffect(() => {
     if (!notice) return;
@@ -24,8 +27,8 @@ function useExperienceActions() {
   }, [notice]);
 
   const toggleSaved = (experience: Experience) => {
-    setSavedIds((current) => current.includes(experience.id) ? current.filter((id) => id !== experience.id) : [...current, experience.id]);
     setNotice(savedIds.includes(experience.id) ? 'Removed from your field notes.' : 'Saved to your field notes.');
+    persistSaved(experience.id);
   };
 
   return { selected, setSelected, savedIds, toggleSaved, notice, setNotice };
@@ -33,6 +36,7 @@ function useExperienceActions() {
 
 function HomePage() {
   const { selected, setSelected, savedIds, toggleSaved, notice, setNotice } = useExperienceActions();
+  const [, setLocation] = useLocation();
   const [surprise, setSurprise] = useState<Experience>(experiences[1]);
   const [challengeJoined, setChallengeJoined] = useState(false);
   const forYou = experiences.filter((experience) => experience.group === 'Recommended').slice(0, 3);
@@ -58,7 +62,7 @@ function HomePage() {
               <p className="mt-7 max-w-[390px] text-sm leading-relaxed text-[hsl(var(--muted-foreground))]">A little spark for your next hour. Choose a direction, or let the field choose for you.</p>
               <div className="mt-auto flex flex-wrap gap-3 pt-10">
                 <button type="button" data-testid="button-surprise-me" onClick={surpriseMe} className="interactive flex min-h-12 items-center gap-2 rounded-xl bg-[hsl(var(--primary))] px-5 text-sm font-bold text-[hsl(var(--primary-foreground))] hover:brightness-105"><Shuffle size={16} /> Surprise Me</button>
-                <button type="button" data-testid="button-create-experience" onClick={() => setNotice('The experience studio opens in the next demo.')} className="interactive flex min-h-12 items-center gap-2 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))]/50 px-5 text-sm font-semibold hover:border-[hsl(var(--primary))]"><Sparkles size={16} className="text-[hsl(var(--accent))]" /> Create Experience</button>
+                <button type="button" data-testid="button-create-experience" onClick={() => setLocation('/create')} className="interactive flex min-h-12 items-center gap-2 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))]/50 px-5 text-sm font-semibold hover:border-[hsl(var(--primary))]"><Sparkles size={16} className="text-[hsl(var(--accent))]" /> Create Experience</button>
               </div>
             </div>
             <p className="eyebrow absolute bottom-6 right-7 text-[9px] text-[hsl(var(--muted-foreground))] sm:right-10">EXP / 001 — FIND YOUR EDGE</p>
@@ -175,9 +179,8 @@ function ExplorePage() {
 }
 
 function Router() {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('experia-theme') as Theme | null) ?? 'dark');
+  const { theme, setTheme } = useExperiaState();
   const [notice, setNotice] = useState('');
-  useEffect(() => { document.documentElement.classList.toggle('dark', theme === 'dark'); localStorage.setItem('experia-theme', theme); }, [theme]);
   useEffect(() => { if (!notice) return; const timeout = window.setTimeout(() => setNotice(''), 3500); return () => window.clearTimeout(timeout); }, [notice]);
   return (
     <div className="app-shell min-h-[100dvh]">
@@ -186,6 +189,9 @@ function Router() {
       <Switch>
         <Route path="/" component={HomePage} />
         <Route path="/explore" component={ExplorePage} />
+         <Route path="/create" component={CreatePage} />
+         <Route path="/profile" component={ProfilePage} />
+         <Route path="/experience/:id" component={ExperiencePlayerPage} />
         <Route component={NotFound} />
       </Switch>
       {notice && <ToastNotice message={notice} onClose={() => setNotice('')} />}
@@ -202,9 +208,11 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <RoutedErrorBoundary><Router /></RoutedErrorBoundary>
-        </WouterRouter>
+        <ExperiaStateProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <RoutedErrorBoundary><Router /></RoutedErrorBoundary>
+          </WouterRouter>
+        </ExperiaStateProvider>
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

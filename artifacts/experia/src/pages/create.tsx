@@ -1,0 +1,61 @@
+import { ArrowRight, Check, CircleHelp, Lightbulb, LoaderCircle, LockKeyhole, Pencil, Plus, Sparkles, WandSparkles, Zap } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'wouter';
+import { ToastNotice } from '@/components/experia-ui';
+import { useExperiaState } from '@/state/experia-state';
+import type { ExperienceQuestion, GeneratedExperience } from '@/types/experia';
+
+const templates = ['Friend Challenge', 'Personality', 'Trivia', 'Decision Challenge', 'Creativity', 'Story', 'Learning', 'Random'];
+const enhancements = ['More Funny', 'More Challenging', 'More Social', 'More Educational'];
+
+function buildExperience(idea: string, enhancement: string): GeneratedExperience {
+  const seed = idea.trim() || 'notice the overlooked details around you';
+  return {
+    id: 'creator-draft',
+    title: seed.split(' ').slice(0, 5).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
+    description: `A short, specific invitation to ${seed.toLowerCase()}. Designed to turn an ordinary moment into a story worth keeping.`,
+    category: enhancement === 'More Social' ? 'Social' : enhancement === 'More Educational' ? 'Learning' : seed.toLowerCase().includes('friend') ? 'Challenge' : 'Explore',
+    audience: enhancement === 'More Social' ? '2–4 curious people' : 'One person with ten minutes',
+    duration: enhancement === 'More Challenging' ? '14 min' : '9 min',
+    difficulty: enhancement === 'More Challenging' ? 'Brave' : 'Gentle',
+    questions: [
+      { id: 'generated-1', prompt: `What is the first detail you notice while you ${seed.toLowerCase()}?`, options: ['The obvious thing', 'A small contradiction', 'A person nearby', 'The space between things'] },
+      { id: 'generated-2', prompt: 'What would make this moment more interesting?', options: ['A constraint', 'A companion', 'A different point of view', 'Five more quiet minutes'] },
+      { id: 'generated-3', prompt: 'What will you carry forward?', options: ['A question', 'A new route', 'A small story', 'A useful rule'] },
+    ] as ExperienceQuestion[],
+    rules: ['Stay with the prompt for the full timer.', 'Choose the answer that feels specific, not impressive.', 'Leave one detail for someone else to discover.'],
+    resultSystem: 'Your result is based on the choices you make: each path reveals a different way of paying attention.',
+    enhancement,
+    published: false,
+  };
+}
+
+export default function CreatePage() {
+  const { user, publishExperience, spendExp } = useExperiaState();
+  const [idea, setIdea] = useState('');
+  const [selectedTemplate, setSelectedTemplate] = useState('');
+  const [enhancement, setEnhancement] = useState('More Funny');
+  const [stage, setStage] = useState<'idle' | 'understanding' | 'designing' | 'balancing' | 'ready'>('idle');
+  const [generated, setGenerated] = useState<GeneratedExperience | null>(null);
+  const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState(false);
+  const stages = ['Understanding your idea', 'Designing', 'Balancing', 'Ready'];
+  useEffect(() => {
+    if (stage === 'idle' || stage === 'ready') return;
+    const timeout = window.setTimeout(() => setStage((current) => current === 'understanding' ? 'designing' : current === 'designing' ? 'balancing' : 'ready'), 700);
+    return () => window.clearTimeout(timeout);
+  }, [stage]);
+  const generate = () => { setGenerated(buildExperience(idea || selectedTemplate, enhancement)); setStage('understanding'); };
+  const preview = useMemo(() => generated ?? buildExperience(idea || selectedTemplate || 'notice what is usually missed', enhancement), [generated, idea, selectedTemplate, enhancement]);
+  const updateEnhancement = (next: string) => { setEnhancement(next); if (generated) setGenerated(buildExperience(idea || selectedTemplate, next)); };
+  const publish = () => { publishExperience({ ...preview, published: true }); setNotice('+100 EXP — your experience is now in your field.'); };
+  const enhance = () => setNotice(spendExp(150, 'Creator enhancement applied', 'You need 150 EXP to enhance this experience.'));
+  return <main className="page-enter mx-auto max-w-[1260px] px-5 pb-28 pt-8 sm:px-8 lg:ml-[236px] lg:px-12 lg:pt-12">
+    <div className="flex flex-col justify-between gap-5 border-b border-[hsl(var(--border))] pb-8 md:flex-row md:items-end"><div><p className="eyebrow text-[10px] text-[hsl(var(--primary))]">The experience studio / local AI</p><h1 className="mt-4 max-w-[690px] font-display text-5xl font-semibold leading-[.9] tracking-[-.08em] sm:text-7xl">Give an idea<br /><span className="text-[hsl(var(--accent))]">some room.</span></h1><p className="mt-5 max-w-[460px] text-sm leading-relaxed text-[hsl(var(--muted-foreground))]">Describe a moment, a question, or a tiny challenge. The studio will shape it into something people can actually do.</p></div><div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-4 py-3 text-xs"><span className="text-[hsl(var(--muted-foreground))]">Your balance</span><strong className="ml-3 font-display text-[hsl(var(--primary))]">{user.expBalance.toLocaleString()} EXP</strong></div></div>
+    <div className="mt-8 grid gap-5 xl:grid-cols-[.82fr_1.18fr]">
+      <section className="card-surface rounded-[28px] p-6 sm:p-8"><div className="flex items-center gap-2"><WandSparkles size={18} className="text-[hsl(var(--primary))]" /><h2 className="font-display text-xl font-semibold">Start with a spark</h2></div><label htmlFor="creator-idea" className="mt-7 block text-xs font-semibold">What should people experience?</label><textarea id="creator-idea" data-testid="input-creator-idea" value={idea} onChange={(event) => setIdea(event.target.value)} placeholder="A walk where you collect sounds that remind you of another place..." className="mt-3 min-h-[155px] w-full resize-none rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] p-4 text-sm leading-relaxed outline-none transition-colors placeholder:text-[hsl(var(--muted-foreground))] focus:border-[hsl(var(--primary))]" /><div className="mt-5"><p className="flex items-center gap-2 text-[10px] font-semibold text-[hsl(var(--muted-foreground))]"><Lightbulb size={14} /> Quick starts</p><div className="mt-3 flex flex-wrap gap-2">{templates.map((template) => <button type="button" key={template} data-testid={`button-template-${template}`} onClick={() => { setSelectedTemplate(template); setIdea(template); }} className={`rounded-full border px-3 py-2 text-xs ${selectedTemplate === template ? 'border-[hsl(var(--primary))] text-[hsl(var(--primary))]' : 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))] hover:border-[hsl(var(--primary))]'}`}>{template}</button>)}</div></div><button type="button" data-testid="button-create-with-ai" onClick={generate} className="interactive mt-8 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[hsl(var(--primary))] text-sm font-bold text-[hsl(var(--primary-foreground))]"><Sparkles size={16} /> Create with AI <ArrowRight size={16} /></button><p className="mt-3 flex items-center justify-center gap-2 text-center text-[10px] text-[hsl(var(--muted-foreground))]"><LockKeyhole size={12} /> Demo mode: your idea stays on this device.</p></section>
+      <section className="rounded-[28px] border border-[hsl(var(--border))] bg-[hsl(var(--secondary))]/50 p-6 sm:p-8"><div className="flex items-center justify-between"><div><p className="eyebrow text-[10px] text-[hsl(var(--primary))]">Studio output</p><h2 className="mt-2 font-display text-2xl font-semibold tracking-[-.04em]">A working draft</h2></div>{stage !== 'idle' && <span className="flex items-center gap-2 text-xs text-[hsl(var(--muted-foreground))]">{stage === 'ready' ? <Check size={15} className="text-[hsl(var(--primary))]" /> : <LoaderCircle size={15} className="animate-spin text-[hsl(var(--primary))]" />} {stage === 'ready' ? 'Ready to inspect' : 'Building locally'}</span>}</div><div className="mt-6 grid grid-cols-4 gap-1">{stages.map((item, index) => <div key={item} className={`border-t-2 pt-2 text-[9px] leading-tight ${stage !== 'idle' && (['understanding', 'designing', 'balancing', 'ready'].indexOf(stage) >= index) ? 'border-[hsl(var(--primary))] text-[hsl(var(--foreground))]' : 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]'}`}>{item}</div>)}</div>{stage !== 'ready' && stage !== 'idle' ? <div data-testid="status-ai-loading" className="mt-12 space-y-4"><div className="skeleton h-8 w-3/4 rounded-lg" /><div className="skeleton h-16 w-full rounded-xl" /><div className="grid grid-cols-2 gap-3"><div className="skeleton h-12 rounded-xl" /><div className="skeleton h-12 rounded-xl" /></div><p className="pt-4 text-xs text-[hsl(var(--muted-foreground))]">Understanding the shape of your idea…</p></div> : <div className="mt-8"><div className="flex items-start justify-between gap-4"><div><span className="eyebrow text-[9px] text-[hsl(var(--accent))]">{preview.category} / {preview.difficulty}</span><h3 data-testid="text-generated-title" className="mt-3 font-display text-3xl font-semibold leading-none tracking-[-.06em]">{preview.title}</h3></div><span className="rounded-full bg-[hsl(var(--card))] px-3 py-1 text-[10px] text-[hsl(var(--muted-foreground))]">{preview.duration}</span></div><p className="mt-4 text-sm leading-relaxed text-[hsl(var(--muted-foreground))]">{preview.description}</p><div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">{[['Audience', preview.audience], ['Questions', `${preview.questions.length} prompts`], ['Result system', 'Path-based']].map(([label, value]) => <div key={label} className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-3"><p className="eyebrow text-[8px] text-[hsl(var(--muted-foreground))]">{label}</p><p className="mt-2 text-xs font-semibold">{value}</p></div>)}</div><div className="mt-7"><p className="eyebrow text-[9px] text-[hsl(var(--muted-foreground))]">Shape the tone</p><div className="mt-3 flex flex-wrap gap-2">{enhancements.map((item) => <button type="button" key={item} data-testid={`button-enhancement-${item}`} onClick={() => updateEnhancement(item)} className={`rounded-full border px-3 py-2 text-xs font-semibold ${enhancement === item ? 'border-[hsl(var(--primary))] bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))]' : 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]'}`}>{item}</button>)}</div></div><div className="mt-7 flex flex-wrap gap-2"><button type="button" data-testid="button-edit-generated" onClick={() => setEditing(!editing)} className="flex min-h-10 items-center gap-2 rounded-xl border border-[hsl(var(--border))] px-4 text-xs font-semibold"><Pencil size={14} /> {editing ? 'Done editing' : 'Edit'}</button><button type="button" data-testid="button-preview-generated" onClick={() => setNotice('Preview mode is ready — this draft is only visible to you.')} className="flex min-h-10 items-center gap-2 rounded-xl border border-[hsl(var(--border))] px-4 text-xs font-semibold"><CircleHelp size={14} /> Preview</button><button type="button" data-testid="button-publish-generated" onClick={publish} className="flex min-h-10 items-center gap-2 rounded-xl bg-[hsl(var(--foreground))] px-4 text-xs font-bold text-[hsl(var(--background))]"><Plus size={14} /> Publish <span className="opacity-60">+100 EXP</span></button></div>{editing && <label className="mt-5 block text-xs font-semibold">Edit title<input data-testid="input-edit-generated-title" value={preview.title} onChange={(event) => setGenerated({ ...preview, title: event.target.value })} className="mt-2 min-h-11 w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 text-sm outline-none focus:border-[hsl(var(--primary))]" /></label>}<button type="button" data-testid="button-enhance-creator" onClick={enhance} className="mt-6 flex items-center gap-2 text-xs font-semibold text-[hsl(var(--accent))]"><Zap size={14} /> Enhance this experience for 150 EXP</button></div>}</section>
+    </div>
+    {notice && <ToastNotice message={notice} onClose={() => setNotice('')} />}
+  </main>;
+}

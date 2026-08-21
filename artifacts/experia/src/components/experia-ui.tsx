@@ -6,15 +6,16 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Experience } from '@/data/experiences';
+import { useExperiaState } from '@/state/experia-state';
 
 type Theme = 'dark' | 'light';
 
 const navItems: Array<{ label: string; href?: string; icon: LucideIcon; key: string }> = [
   { label: 'Home', href: '/', icon: Compass, key: 'home' },
   { label: 'Explore', href: '/explore', icon: Layers3, key: 'explore' },
-  { label: 'Create', icon: Plus, key: 'create' },
+  { label: 'Create', href: '/create', icon: Plus, key: 'create' },
   { label: 'Activity', icon: Activity, key: 'activity' },
-  { label: 'Profile', icon: UserRound, key: 'profile' },
+  { label: 'Profile', href: '/profile', icon: UserRound, key: 'profile' },
 ];
 
 export function LogoMark() {
@@ -106,7 +107,8 @@ export function Navigation({ onNotice }: { onNotice: (message: string) => void }
 }
 
 export function TopBar({ theme, onToggle, onNotice }: { theme: Theme; onToggle: () => void; onNotice: (message: string) => void }) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { user } = useExperiaState();
   return (
     <header className="sticky top-0 z-20 flex h-[78px] items-center justify-between border-b border-[hsl(var(--border))] bg-[hsl(var(--background))]/95 px-5 backdrop-blur-sm sm:px-8 lg:ml-[236px] lg:px-12">
       <div className="lg:hidden"><LogoMark /></div>
@@ -119,7 +121,7 @@ export function TopBar({ theme, onToggle, onNotice }: { theme: Theme; onToggle: 
           <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent))]" /> Nothing urgent
         </button>
         <ThemeToggle theme={theme} onToggle={onToggle} />
-        <button type="button" data-testid="button-avatar" onClick={() => onNotice('Profile preview is coming soon.')} className="grid h-10 w-10 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--secondary))] font-display text-xs font-bold text-[hsl(var(--foreground))]">RK</button>
+        <button type="button" data-testid="button-avatar" onClick={() => setLocation('/profile')} className="grid h-10 w-10 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--secondary))] font-display text-xs font-bold text-[hsl(var(--foreground))]">{user.avatar}</button>
       </div>
     </header>
   );
@@ -185,6 +187,7 @@ export function ExperienceCard({ experience, compact = false, onOpen, onSave }: 
 }
 
 export function ExperienceModal({ experience, onClose, onSave, saved }: { experience: Experience; onClose: () => void; onSave: () => void; saved: boolean }) {
+  const [, setLocation] = useLocation();
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[hsl(210,17%,6%)]/75 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="experience-modal-title" className="card-surface max-h-[90dvh] w-full max-w-lg overflow-auto rounded-3xl p-5 shadow-2xl sm:p-7">
@@ -200,7 +203,7 @@ export function ExperienceModal({ experience, onClose, onSave, saved }: { experi
           <div><p className="eyebrow text-[9px] text-[hsl(var(--muted-foreground))]">By</p><p className="mt-1 truncate text-sm font-semibold">{experience.creator}</p></div>
         </div>
         <div className="mt-6 flex gap-3">
-          <button type="button" data-testid={`button-begin-${experience.id}`} onClick={onClose} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--primary))] px-4 text-sm font-bold text-[hsl(var(--primary-foreground))] hover:brightness-105"><Play size={16} fill="currentColor" /> Begin experience</button>
+          <button type="button" data-testid={`button-begin-${experience.id}`} onClick={() => { onClose(); setLocation(`/experience/${experience.id}`); }} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--primary))] px-4 text-sm font-bold text-[hsl(var(--primary-foreground))] hover:brightness-105"><Play size={16} fill="currentColor" /> Begin experience</button>
           <button type="button" data-testid="button-modal-save" aria-label={saved ? 'Remove saved experience' : 'Save experience'} onClick={onSave} className={`grid min-h-12 w-12 place-items-center rounded-xl border ${saved ? 'border-[hsl(var(--primary))] text-[hsl(var(--primary))]' : 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]'}`}><Bookmark size={18} fill={saved ? 'currentColor' : 'none'} /></button>
         </div>
       </div>
